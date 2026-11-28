@@ -1,0 +1,9 @@
+/target
+/lean/.lake
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+__pycache__/
+.DS_Store

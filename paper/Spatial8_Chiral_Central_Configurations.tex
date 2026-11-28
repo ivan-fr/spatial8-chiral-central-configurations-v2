@@ -1,0 +1,445 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{microtype}
+\emergencystretch=1.5em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\SO}{\mathrm{SO}}
+\newcommand{\Orth}{\mathrm{O}}
+
+\title[Chirality and Asymmetry in the Spatial 8-Body Problem]{%
+Chirality and Complete Asymmetry in the Spatial 8-Body Problem:\\
+Fifty-Six Machine-Certified Equal-Mass Central Configurations,\\
+Formal Perturbation Lower Bounds, and the Cube--Antiprism Twist Theorem}
+
+\author{Ivan Besevic}
+\address{ESIEE-IT, France}
+\email{https://github.com/ivan-fr/spatial8-chiral-central-configurations-v2}
+\date{November 2026}
+
+\subjclass[2020]{70F10, 70F15, 37N05, 65G20, 68V15}
+\keywords{Central configurations, spatial 8-body problem, chirality, complete asymmetry, Lean 4 formal verification, Banach--Krawczyk contraction, perturbation lower bounds, square antiprism, regular cube}
+
+\begin{document}
+
+\begin{abstract}
+In the planar equal-mass Newtonian $N$-body problem, Moczurad and Zgliczynski proved that every central configuration with $N \le 7$ admits reflectional symmetry and that completely asymmetric configurations appear at $N = 8$. In three dimensions, Moczurad and Zgliczynski proved complete classifications up to $N = 6$ (all achiral), and all $20$ machine-certified equal-mass spatial $7$-body classes known to date are also achiral. Here we formally prove that strict chirality (non-superimposability on the mirror image under $\SO(3) \times S_8$) and complete asymmetry (trivial full $\Orth(3)$ point group $C_1$) occur in the equal-mass spatial Newtonian $N$-body problem at $N = 8$---establishing an unconditional upper bound $\le 8$ on the three-dimensional chirality and asymmetry threshold, and an exact onset at $N = 8$ conditional on the completeness of the $20$ equal-mass spatial $7$-body classes.
+
+Using a pure-integer scaled 17-DOF Banach--Krawczyk certification engine verified inside Lean~4.36.0 + Mathlib4 (zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, all $21$ exported theorems depending solely on \texttt{[propext, Classical.choice, Quot.sound]}), we prove four main results:
+\begin{enumerate}
+  \item \textbf{Fifty-six certified equal-mass spatial 8-body polyhedra:} There exist at least $56$ pairwise non-similar (modulo scaling, $\Orth(3)$, translations, and $S_8$), strictly three-dimensional, strongly nondegenerate equal-mass spatial 8-body central configurations (\texttt{P01}--\texttt{P56}) spanning $16$ distinct point groups, separated by all $\binom{56}{2} = 1{,}540$ formally verified rational spectral cut witnesses.
+  \item \textbf{Formal proof of chirality and complete asymmetry:} Polyhedron \texttt{P27} ($C_1$, Morse index $4$, $U\sqrt{I} \approx 57.57302223$) is formally proved to be both totally asymmetric (\texttt{IsAsymmetric8}) and strictly chiral (\texttt{IsChiral8}); polyhedron \texttt{P35} ($C_2$, Morse index $5$, $U\sqrt{I} \approx 58.85522899$) is formally proved to be strictly chiral (\texttt{IsChiral8}) via exhaustive elimination of all $2^4 = 16$ orbit-preserving candidate bijections.
+  \item \textbf{Formal mass-perturbation lower bounds directly in Lean~4:} Rather than invoking the implicit function theorem only in prose, we formalize the full weighted $17$-to-$24$ Newtonian reconstruction, Banach--Krawczyk mass continuation, kernel-verified stabilizer upper bounds, and open persistence of chirality directly in Lean~4 (\texttt{Perturbation693528.lean}). In an explicit open neighborhood of equal masses, we formally prove the existence of at least $56$ unlabeled $\Orth(3)$-classes (with \texttt{P27}$(m)$ remaining totally asymmetric and chiral and \texttt{P35}$(m)$ remaining chiral), at least $58$ unlabeled oriented $\SO(3)$-classes (including both mirror enantiomorphs $\pm\texttt{P27}(m)$ and $\pm\texttt{P35}(m)$, breaking the $1:1$ unlabeled $\SO(3):\Orth(3)$ ratio), at least $693{,}528$ labeled configurations modulo $\Orth(3)$, and at least $1{,}387{,}056 = 2 \times 693{,}528$ labeled oriented configurations modulo $\SO(3)$ (restoring the exact universal $2:1$ labeled ratio via reflection doubling).
+  \item \textbf{Exact Cube ($O_h$) vs.\ Square Antiprism ($D_{4d}$) Twist and Energy Theorem:} Across all heights $h > 0$, the regular cube ($h = 1/\sqrt{2}$, \texttt{P03}) is the unique equal-mass square-prism central configuration, while the square antiprism (\texttt{P01}, global minimum) is unique with height $h_{\mathrm{anti}}^* \in (0.676, 0.677) < 1/\sqrt{2}$; we formally prove $\partial^2 U/\partial\theta^2|_{\mathrm{Cube}} < 0 < \partial^2 U/\partial\theta^2|_{\mathrm{Antiprism}}$ and $U\sqrt{I}(\mathrm{Antiprism}) < 55.72 < 55.83 < U\sqrt{I}(\mathrm{Cube})$.
+\end{enumerate}
+The formal library is cross-checked by $12$ homotopy-free polynomial certifications via \texttt{pandsysroots v0.34.0} ($100\%$ complete complex root certification on $8/12$ prism, antiprism, and nested-tetrahedra benchmarks, plus certification of the $C_{6v}$ $1 \leftrightarrow 5$ saddle-node cliff across $m_{C_{6v}}^* \approx 1.1520980623$) and an independent $250$-digit \texttt{mpmath} check against all $24$ Cartesian equations (maximum residual $< 10^{-259}$). Global upper-bound completeness (``exactly $56$'') in $17$ dimensions remains open.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and the Spatial Chirality Threshold}
+
+A configuration $q = (q_1, \dots, q_N) \in (\R^3)^N$ of $N$ point masses $m_1, \dots, m_N > 0$ with center of mass $c = (\sum_k m_k q_k)/(\sum_k m_k)$ is a \emph{Newtonian central configuration} if there exists $\lambda > 0$ such that
+\begin{equation}\label{eq:newton}
+  \sum_{j \neq i} m_j \frac{q_i - q_j}{\|q_i - q_j\|^3} = \lambda (q_i - c), \qquad i = 1, \dots, N.
+\end{equation}
+Central configurations are the critical points of the scale-invariant normalized Newtonian potential $U(q)\sqrt{I(q)}$, where
+\[
+  U(q) = \sum_{1 \le i < j \le N} \frac{m_i m_j}{\|q_i - q_j\|}, \qquad
+  I(q) = \sum_{i=1}^N m_i \|q_i - c\|^2,
+\]
+and govern both homographic self-similar motions and the topology of integral manifolds of the $N$-body problem \cite{Moeckel1990,Saari2005,Moeckel2014}.
+
+A classic question in the equal-mass problem ($m_1 = \dots = m_N = 1$) is how much geometric symmetry is forced at small $N$ and at what threshold completely asymmetric or chiral central configurations first appear. In the \emph{planar} ($d = 2$) equal-mass problem, Albouy \cite{Albouy1996} classified $N = 4$, Ferrario \cite{Ferrario2002} and Moeckel \cite{Moeckel2014} noted asymmetric numerical examples at $N = 8$, and Moczurad and Zgliczynski \cite{MoczuradZgliczynski2019} proved complete computer-assisted classifications for $N = 5, 6, 7$: every planar equal-mass central configuration for $N \le 7$ admits at least one line of reflectional symmetry, whereas at $N = 8, 9, 10$ the first totally asymmetric planar equal-mass central configurations appear \cite{MoczuradZgliczynski2019}.
+
+In the \emph{spatial} ($d = 3$) equal-mass problem, Moczurad and Zgliczynski \cite{MoczuradZgliczynski2020} proved complete classifications up to $N = 6$:
+\begin{itemize}
+  \item $N = 4$: $1$ class (regular tetrahedron $T_d$);
+  \item $N = 5$: $4$ classes ($D_{3h}, C_{4v}, C_{3v}, C_{2v}$);
+  \item $N = 6$: $9$ classes ($O_h, C_{5v}, D_{3h}, C_{4v}, D_{2d}, C_{3v}, 2\,C_{2v}, C_s$).
+\end{itemize}
+Every spatial equal-mass central configuration for $N \le 6$ is therefore rigorously achiral (admitting an improper symmetry in $\Orth(3) \setminus \SO(3)$). In our preceding work on spatial $N = 7$ \cite{Besevic2026Spatial7}, we machine-certified $20$ equal-mass spatial 7-body similarity classes spanning $9$ point groups ($O_h, D_{5h}, C_{6v}, 2\,D_{3h}, 2\,C_{5v}, C_{4v}, 4\,C_{3v}, 5\,C_{2v}, 3\,C_s$), every one of which is also achiral (with no 21st class detected in $157{,}000$ multi-seed starts), though global upper-bound completeness for spatial $N = 7$ remains an open numerical conjecture.
+
+Prior published literature on spatial $8$-body central configurations has focused on specific symmetric families such as regular cubes, square prisms and antiprisms, twisted or stacked polygons, and nested regular tetrahedra \cite{ZhangZhou2001,HamptonSantoprete2007,CorberaDelgadoLlibre2009,MelloFernandes2011}. While unpublished numerical lists may exist in informal working notes (such as unpublished tables of D.~Ferrario), to our knowledge neither a published equal-mass spatial $8$-body atlas nor a rigorous (let alone kernel-verified) proof of strict chirality ($C_2$, $C_1$) and complete asymmetry ($C_1$) for equal-mass spatial $8$-body central configurations has previously appeared in the literature.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Symmetry-breaking progression in the planar ($d = 2$) and spatial ($d = 3$) equal-mass Newtonian $N$-body problems. Complete classifications for $d = 2$ ($N \le 7$) and $d = 3$ ($N \le 6$) are due to Albouy \cite{Albouy1996} and Moczurad--Zgliczynski \cite{MoczuradZgliczynski2019,MoczuradZgliczynski2020}; lower bounds for spatial $N = 7$ and $N = 8$ are machine-certified in Lean~4 (\cite{Besevic2026Spatial7} and this paper). The spatial chirality threshold is unconditionally $\le 8$ (certified here) and strictly $N = 8$ conditional on completeness of the $20$ spatial $N = 7$ classes.}
+\label{tab:progression}
+\begin{tabular}{@{}crrrr@{}}
+\toprule
+$N$ & Planar ($d=2$) & Planar $C_1$? & Spatial ($d=3$, $\Orth_3/\SO_3$) & Spatial chiral / $C_1$? \\
+\midrule
+$3$ & $2$ (exact) & No & --- & --- \\
+$4$ & $4$ (exact) & No & $1 / 1$ (exact) & No (proved) \\
+$5$ & $5$ (exact) & No & $4 / 4$ (exact) & No (proved) \\
+$6$ & $9$ (exact) & No & $9 / 9$ (exact) & No (proved) \\
+$7$ & $14$ (exact) & No & $\ge 20 / \ge 20$ (Lean 4) & None in 20 (conj.) \\
+$\mathbf{8}$ & $\ge 31$ & \textbf{Yes ($C_1$)} & $\mathbf{\ge 56 / \ge 58}$ \textbf{(Lean 4)} & \textbf{Yes ($C_2, C_1$ proved)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The main contribution of this paper is to prove---with kernel-checked formal proofs in Lean~4.36.0 + Mathlib4---that \textbf{strict chirality and complete asymmetry exist in three dimensions at $N = 8$} (Table~\ref{tab:progression}), establishing an unconditional upper bound $\le 8$ on the 3D equal-mass chirality threshold (and exact onset at $N = 8$ conditional on the completeness of the $20$ equal-mass spatial $7$-body classes). Among $56$ newly certified equal-mass spatial 8-body polyhedra (\texttt{P01}--\texttt{P56}), two are formally certified to be strictly chiral:
+\begin{itemize}
+  \item \texttt{P27} (point group $C_1$, $|O(3)| = |SO(3)| = 1$, Morse index $4$, $U\sqrt{I} \approx 57.57302223$): completely asymmetric and strictly chiral;
+  \item \texttt{P35} (point group $C_2$, $|O(3)| = |SO(3)| = 2$, Morse index $5$, $U\sqrt{I} \approx 58.85522899$): purely rotational chiral, possessing a single two-fold rotation axis and no improper symmetries.
+\end{itemize}
+Furthermore, we formalize the full mass-perturbation continuation directly inside Lean~4 (\texttt{Perturbation693528.lean}), proving that in an explicit open neighborhood of equal masses both chirality results persist, producing $\ge 56$ unlabeled $\Orth(3)$-classes, $\ge 58$ unlabeled $\SO(3)$-classes, $\ge 693{,}528$ labeled configurations $\bmod\,\Orth(3)$, and $\ge 1{,}387{,}056 = 2 \times 693{,}528$ labeled oriented configurations $\bmod\,\SO(3)$.
+
+\begin{remark}[Honest Scope Distinction Regarding Global Completeness]
+We distinguish strictly between what is formally proved and what remains open:
+\begin{itemize}
+  \item Theorems~\ref{thm:56}, \ref{thm:p27}, \ref{thm:p35}, and \ref{thm:perturbation} establish formally verified \emph{existence} and \emph{lower bounds} ($\ge 56$ unlabeled $\Orth(3)$-classes, $\ge 58$ unlabeled $\SO(3)$-classes, $\ge 693{,}528$ labeled $\Orth(3)$-classes, and $\ge 1{,}387{,}056$ labeled $\SO(3)$-classes near equal masses, plus chirality of \texttt{P27} and \texttt{P35}). Although an intensive unconstrained and symmetry-seeded Rust numerical search exceeding $400{,}000$ starts discovered zero classes beyond these $56$ (with zero new classes after the first $80{,}000$ starts), proving global upper-bound completeness in $17$ real dimensions remains an open problem. Likewise, absence of chirality at spatial $N = 7$ depends on the unproved completeness of the $20$ certified $N = 7$ classes \cite{Besevic2026Spatial7}.
+  \item Theorem~\ref{thm:cubeanti} is \emph{globally complete} across all heights $h > 0$ for equal-mass square prisms and square antiprisms.
+  \item Among the $12$ \texttt{pandsysroots v0.34.0} benchmarks (Section~\ref{sec:pandsysroots}), $8$ attain $100\%$ complete complex root certification (\texttt{12/12} and \texttt{16/16}), whereas the $4$ $C_{6v}$ benchmarks certify a partial affine bound (\texttt{102/120}) and are reported strictly as certified lower counts.
+\end{itemize}
+\end{remark}
+
+\section{Exact 24-Equation Model, 17-DOF Gauge Reduction, and Pure-Integer Contraction}
+
+\subsection{Exact Definitions in Lean~4}
+
+In \texttt{lean/Spatial8/NewtonianModel8.lean}, we define the full 24-equation Cartesian predicate \texttt{IsNewtonian8CC q m lam}, strict three-dimensionality via nonzero signed tetrahedron volume,
+\[
+  \texttt{Strictly3D8}(q) \iff \exists a, b, c, d \in \mathrm{Fin}\ 8,\quad \det\bigl(q_b - q_a,\; q_c - q_a,\; q_d - q_a\bigr) \neq 0,
+\]
+and prove \texttt{not\_coplanar\_of\_strictly3D8}: no affine plane in $\R^3$ contains all $8$ points of a \texttt{Strictly3D8} configuration. We define exact geometric equivalence predicates (unlabeled and labeled):
+\begin{align*}
+  \texttt{AreSimilar8}(p, q) &\iff \exists s > 0,\; \sigma \in S_8,\; \forall i,j,\; \|p_{\sigma(i)} - p_{\sigma(j)}\|^2 = s \|q_i - q_j\|^2, \\
+  \texttt{AreDirectlySimilar8}(p, q) &\iff \exists s > 0,\; R \in \SO(3),\; t \in \R^3,\; \sigma \in S_8,\; \forall i,\; p_{\sigma(i)} = s R q_i + t, \\
+  \texttt{IsChiral8}(q) &\iff \neg\,\texttt{AreDirectlySimilar8}(q,\, \mathrm{reflect}_3 \circ q), \\
+  \texttt{IsAsymmetric8}(q) &\iff \forall s > 0,\, R \in \Orth(3),\, t \in \R^3,\, \sigma \in S_8, \\
+  &\qquad \bigl(\forall i,\; q_{\sigma(i)} = s R q_i + t\bigr) \implies (s=1 \wedge R=I \wedge t=0 \wedge \sigma=\mathrm{id}),
+\end{align*}
+where $\mathrm{reflect}_3(x,y,z) = (x,y,-z) \in \Orth(3) \setminus \SO(3)$. In \texttt{Perturbation693528.lean}, we also define exact fixed-label similarity relations \texttt{AreLabeledSimilarO3} (matching pairwise squared distances up to $s > 0$) and \texttt{AreLabeledSimilarSO3} (matching both pairwise squared distances up to $s > 0$ and all signed tetrahedron volumes up to $s^{3/2}$), and formally prove their faithfulness under arbitrary rigid similarities in $\R_{>0} \times \Orth(3) \times \R^3$ and $\R_{>0} \times \SO(3) \times \R^3$ (\texttt{areLabeledSimilarO3\_of\_rigid}, \texttt{areLabeledSimilarSO3\_of\_rigid}).
+
+\subsection{Universal 17-to-24 Reconstruction (Equal and Arbitrary Positive Masses)}
+
+Removing the $7$ continuous symmetries of $\R^3$ ($3$ translations, $1$ dilation, $3$ rotations) leaves $24 - 7 = 17$ real degrees of freedom. For any positive mass vector $m = (m_0,\dots,m_7) \in \R^8_{>0}$ and $u \in \R^{17}$, we unpack $q = \texttt{gauge17PosM}(m, u) \in (\R^3)^8$ by fixing
+\begin{align*}
+  q_0 &= (1, 0, 0), & q_1 &= (u_0, u_1, 0), \\
+  q_k &= (u_{3k-4}, u_{3k-3}, u_{3k-2}) \quad (2 \le k \le 6), & q_7 &= -\frac{1}{m_7}\sum_{i=0}^6 m_i q_i,
+\end{align*}
+reducing to $\texttt{gauge17Pos}(u)$ when $m = (1,\dots,1)$. Setting $\lambda(m,u) = f_{0,m}^{(x)}(q)$ where $f_{i,m}(q) = \sum_{j \neq i} m_j (q_i - q_j)\|q_i - q_j\|^{-3}$, the reduced 17-component map $\texttt{gauge17FM}(m,u) \in \R^{17}$ enforces $f_{i,m}^{(d)}(q) - \lambda(m,u) q_i^{(d)} = 0$ on the $17$ free coordinates $(1,x),(1,y)$ and $(k,x),(k,y),(k,z)$ for $2 \le k \le 6$.
+
+\begin{theorem}[Universal 17-to-24 Weighted Reconstruction]\label{thm:recon}
+Let $m \in \R^8_{>0}$ and let $u \in \R^{17}$ be collision-free ($\|q_i - q_j\|^2 > 0$ for $i \neq j$) with $\texttt{gauge17FM}(m,u) = 0$ (\texttt{gauge17\_\allowbreak reconstruction\_\allowbreak 24eq\_M}). If the anchor nondegeneracy conditions
+\[
+  1 - q_{7,x} \neq 0 \qquad\text{and}\qquad (1 - q_{7,x})(u_1 - q_{7,y}) + q_{7,y}(u_0 - q_{7,x}) \neq 0
+\]
+hold, then $\lambda(m,u) > 0$ and $q = \texttt{gauge17PosM}(m,u)$ satisfies \textbf{all $24$ weighted Cartesian Newtonian equations} \eqref{eq:newton}. (The equal-mass case is \texttt{gauge17\_\allowbreak reconstruction\_\allowbreak 24eq}.)
+\end{theorem}
+
+\begin{proof}[Proof outline]
+By Newton's third law, total weighted force $\sum_i m_i f_{i,m} = 0$ and total weighted torque $\sum_i m_i (q_i \times f_{i,m}) = 0$ vanish identically, and $\sum_i m_i q_i = 0$ by construction. Letting $r_i = m_i(f_{i,m} - \lambda q_i)$, the $17$ reduced equations plus $r_{0,x} = 0$ leave only $r_{0,y}, r_{0,z}, r_{1,z}$ and $r_7 = -(r_0 + r_1)$. The $xy$-torque identity gives $(1 - q_{7,x}) r_{0,y} = 0$, hence $r_{0,y} = 0$; the $xz$- and $yz$-torque identities yield a $2 \times 2$ linear system in $(r_{0,z}, r_{1,z})$ whose determinant is $(1 - q_{7,x})(u_1 - q_{7,y}) + q_{7,y}(u_0 - q_{7,x}) \neq 0$, forcing $r_{0,z} = r_{1,z} = 0$ and $r_7 = 0$. Dividing by $m_i > 0$ gives $f_{i,m} = \lambda q_i$ for all $i$. Finally, $\lambda \sum_i m_i \|q_i\|^2 = \sum_i m_i q_i \cdot f_{i,m} = \frac{1}{2}\sum_{i \neq j} m_i m_j \|q_i - q_j\|^{-1} > 0$ implies $\lambda > 0$.
+\end{proof}
+
+\subsection{Pure-Integer Kernel Contraction Engine}
+
+In \texttt{lean/Spatial8/\allowbreak BanachEngine.lean}, we formalize a dimension-generic Banach--Krawczyk fixed-point theorem (\texttt{banach\_\allowbreak krawczyk\_fin}) proving existence of a unique root $u^* \in \overline{B}_\infty(x_0, \delta)$ with an injective Jacobian $J(u^*)$ from three $\ell_\infty$ bounds:
+\[
+  \|A F(x_0)\|_\infty \le \frac{\delta}{2}, \qquad
+  \sup_{u \in \overline{B}_\infty(x_0, \delta)} \|I - A J(u)\|_\infty \le \frac{1}{2}, \qquad
+  \|I - B_0 A\|_\infty \le \frac{1}{2}.
+\]
+To verify all $56$ certificates in $17$ dimensions purely by \texttt{decide +kernel} (without \texttt{native\_decide}), \texttt{lean/Spatial8/\allowbreak Gauge17Cert.lean} stores the preconditioning matrices $A = A_{\mathrm{num}}/D_A$, $B_0 = B_{0,\mathrm{num}}/D_B$ and pre-rounded residual/Jacobian enclosures $[F_{0,\mathrm{lo}}, F_{0,\mathrm{hi}}]/D_F$, $[J_{\mathrm{lo}}, J_{\mathrm{hi}}]/D_J$ as \textbf{pure integers} with positive natural scale factors. All $17 \times 17 \times 17$ matrix contractions execute strictly in $\Z$ arithmetic with \textbf{zero \texttt{Nat.gcd} calls}, while shared box enclosures (\texttt{dicB}, \texttt{lamB}, \texttt{dLamB}) are validated once per certificate and the $56$ polyhedra are partitioned across eight parallel modules \texttt{CertsBatch1}--\texttt{CertsBatch8}.
+
+\section{Fifty-Six Certified Polyhedra and Formal Perturbation Lower Bounds}
+
+\begin{theorem}[Fifty-Six Equal-Mass Spatial 8-Body Central Configurations]\label{thm:56}
+Formally verified in \texttt{FiftySix\allowbreak EqualMass\allowbreak Certified.lean} (\texttt{fifty\_six\_\allowbreak equal\_mass\_\allowbreak 3D\_8body\_\allowbreak central\_\allowbreak configurations}): there exist $56$ vectors $U_0, \dots, U_{55} \in \R^{17}$ such that:
+\begin{enumerate}
+  \item For every $k \in \{0, \dots, 55\}$, $q^{(k)} = \texttt{gauge17Pos}(U_k)$ satisfies all $24$ exact Cartesian Newtonian equal-mass central-configuration equations (\texttt{IsNewtonian8CC}) with $\lambda_k > 0$;
+  \item Every $q^{(k)}$ is strictly three-dimensional (\texttt{Strictly3D8}), hence non-coplanar;
+  \item Every $q^{(k)}$ is strongly nondegenerate: the exact $17 \times 17$ analytical gauge Jacobian $\texttt{gauge17Jac}(U_k)$ has trivial kernel;
+  \item For all $0 \le i < j \le 55$, $\neg\,\texttt{AreSimilar8}(q^{(i)}, q^{(j)})$ (no uniform scaling, $\Orth(3)$ isometry, translation, or $S_8$ relabeling maps $q^{(i)}$ to $q^{(j)}$);
+  \item Polyhedron $q^{(26)}$ (\texttt{P27}) satisfies $\texttt{IsAsymmetric8}(q^{(26)}) \wedge \texttt{IsChiral8}(q^{(26)})$, and polyhedron $q^{(34)}$ (\texttt{P35}) satisfies $\texttt{IsChiral8}(q^{(34)})$.
+\end{enumerate}
+\end{theorem}
+
+The pairwise non-similarity proof relies on \texttt{not\_areSimilar8\_of\_cut}: for any two similar configurations, the normalized squared-distance cumulative distribution
+\[
+  N_q(t) = \Bigl|\Bigl\{(i,j) \in (\mathrm{Fin}\ 8)^2 : \frac{2\|q_i - q_j\|^2}{\sum_{a,b} \|q_a - q_b\|^2} < t\Bigr\}\Bigr|
+\]
+is invariant under $\R_{>0} \times \Orth(3) \times \R^3 \times S_8$. Every one of the $\binom{56}{2} = 1{,}540$ pairs is separated by an explicit rational threshold $t_{ij} > 0$ checked in Lean~4 by \texttt{allCuts56Valid\_eq\_true}.
+
+\subsection{Formal Mass-Perturbation Lower Bounds in Lean~4}
+
+In \texttt{lean/\allowbreak Spatial8/\allowbreak Perturbation\allowbreak 693528.lean}, we eliminate any informal prose appeal to the implicit function theorem by formalizing the entire continuation, symmetry-stabilizer, and reflection-doubling pipeline directly inside Lean~4:
+\begin{enumerate}
+  \item \textbf{Banach--Krawczyk mass continuation (\texttt{continue\_cert\_\allowbreak near\_equal\_mass}):} From each certified equal-mass root $u^* \in \overline{B}_\infty(x_0, \delta)$ with contraction factor $\le 1/2$, continuity of the weighted $17$-DOF map $\texttt{gauge17FM}$ and its analytical Jacobian $\texttt{gauge17JacM}$ yields an open neighborhood of $(1,\dots,1)$ on which a $(3/4)$-contractive Banach--Krawczyk engine (\texttt{banach\_krawczyk\_fin\_34}) produces exact continued solutions $u(m)$ satisfying all $24$ weighted equations (via Theorem~\ref{thm:recon}), strict 3D non-coplanarity, and $17$-dimensional nondegeneracy.
+  \item \textbf{Kernel-verified $\Orth(3)$ stabilizer upper bounds (\texttt{all56\_stab\_\allowbreak O3\_bounds}):} A depth-first backtracking checker over $S_8$ executes strictly inside \texttt{decide +kernel} ($11{,}187$ interval comparisons total across all $56$ polyhedra, partitioned into $8$ batches of $7$) to prove that the number of $S_8$ permutations compatible with each polyhedron's certified normalized distance intervals \texttt{ndB} is at most $|G_k^{\Orth(3)}|$, matching all $56$ point-group orders in Table~\ref{tab:atlas56} with sum $\sum_{k=1}^{56} 8! / |G_k^{\Orth(3)}| = 693{,}528$ (\texttt{sum\_orbit\_O3\_56}).
+  \item \textbf{Open persistence of chirality and universal $2:1$ reflection doubling (\texttt{labeled\_SO3\_\allowbreak double\_of\_O3}):} Because the defining inequalities of \texttt{P27}'s asymmetry/chirality and \texttt{P35}'s $C_2$ chirality are strictly open, both properties persist throughout an open neighborhood of equal masses. Moreover, for \emph{any} strictly 3D configuration $q$ and mass vector $m$, its mirror image $\mathrm{reflect}_3 \circ q$ satisfies the exact same $24$ weighted Newtonian equations (\texttt{isNewtonian8CC\_reflect3}) while reversing the sign of $\mathrm{tetDet}_6 \neq 0$, so $q$ and $\mathrm{reflect}_3 \circ q$ are never labeled-$\SO(3)$-similar.
+\end{enumerate}
+
+\begin{theorem}[Formal Mass-Perturbation Lower Bounds Near Equal Masses]\label{thm:perturbation}
+Formally verified in \texttt{Perturbation693528.lean}: there exists $\eta > 0$ such that for EVERY mass vector $m : \mathrm{Fin}\ 8 \to \R$ satisfying $|m_i - 1| < \eta$ for all $i$:
+\begin{enumerate}
+  \item \textup{(\texttt{perturbation\_56\_\allowbreak unlabeled\_O3\_and\_\allowbreak chiral\_near\_\allowbreak equal\_mass})} There exist at least \textbf{$56$} pairwise non-similar ($\neg\,\texttt{AreSimilar8}$), strictly 3D, 17D-nondegenerate spatial $8$-body central configurations for masses $m$, of which \texttt{P27}$(m)$ remains totally asymmetric and strictly chiral and \texttt{P35}$(m)$ remains strictly chiral.
+  \item \textup{(\texttt{perturbation\_58\_\allowbreak unlabeled\_SO3\_\allowbreak near\_equal\_mass})} There exist at least \textbf{$58$} strictly 3D spatial $8$-body central configurations for masses $m$ that are pairwise non-directly-similar ($\neg\,\texttt{AreDirectlySimilar8}$, modulo scaling, $\SO(3)$, translations, and $S_8$), consisting of the $56$ branches together with the two mirror enantiomorphs $\mathrm{reflect}_3 \circ \texttt{P27}(m)$ and $\mathrm{reflect}_3 \circ \texttt{P35}(m)$.
+  \item \textup{(\texttt{perturbation\_693528\_\allowbreak labeled\_O3\_\allowbreak near\_equal\_mass})} There exist at least \textbf{$693{,}528$} strictly 3D spatial $8$-body central configurations for masses $m$ that are pairwise non-labeled-$\Orth(3)$-similar ($\neg\,\texttt{AreLabeledSimilarO3}$).
+  \item \textup{(\texttt{perturbation\_1387056\_\allowbreak labeled\_SO3\_\allowbreak near\_equal\_mass})} There exist at least \textbf{$1{,}387{,}056 = 2 \times 693{,}528$} strictly 3D spatial $8$-body central configurations for masses $m$ that are pairwise non-labeled-$\SO(3)$-similar ($\neg\,\texttt{AreLabeled\allowbreak SimilarSO3}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Correcting the Oriented Labeled Count: Unlabeled $58:56$ vs.\ Labeled $2:1$]
+In three dimensions, the naive single-representative sum $\sum_{k=1}^{56} 8! / |G_k^{\SO(3)}| = 1{,}326{,}576$ omits the mirror enantiomorphs $\mathrm{reflect}_3 \circ \texttt{P27}$ (contributing an additional $8!/1 = 40{,}320$ oriented labeled configurations) and $\mathrm{reflect}_3 \circ \texttt{P35}$ (contributing an additional $8!/2 = 20{,}160$ oriented labeled configurations). Because reflection acts freely on strictly 3D labeled $\SO(3)$-classes (\texttt{labeled\_SO3\_double\_of\_O3}), the ratio of strictly 3D \emph{labeled} central configurations modulo $\SO(3)$ to modulo $\Orth(3)$ is \emph{universally} $2:1$, giving
+\[
+  1{,}326{,}576 + 40{,}320 + 20{,}160 = 1{,}387{,}056 = 2 \times 693{,}528.
+\]
+What strict chirality breaks at $N = 8$ is instead the $1:1$ ratio between \emph{unlabeled} $\SO(3)$-classes and \emph{unlabeled} $\Orth(3)$-classes: $\ge 58$ unlabeled oriented $\SO(3)$-classes versus $\ge 56$ unlabeled $\Orth(3)$-classes (Theorem~\ref{thm:perturbation}(2)).
+\end{remark}
+
+Table~\ref{tab:atlas56} lists all $56$ machine-certified equal-mass polyhedra ordered by their scale-invariant potential $U\sqrt{I}$, spanning $16$ point groups: $1\,O_h$, $1\,T_d$, $1\,D_{6h}$, $1\,D_{5h}$, $1\,D_{4d}$, $1\,D_{4h}$, $1\,C_{7v}$, $3\,D_{3h}$, $2\,C_{6v}$, $1\,C_{5v}$, $2\,D_{2d}$, $5\,C_{3v}$, $13\,C_{2v}$, $21\,C_s$, $1\,C_2$, and $1\,C_1$.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\caption{Complete atlas of all $56$ machine-certified equal-mass spatial 8-body central configurations (\texttt{P01}--\texttt{P56}), sorted by scale-invariant potential $U\sqrt{I}$. Columns give point group $G$, orders $|O(3)|/|SO(3)|$, Morse index $m$ of $U\sqrt{I}$ on the $17$-dimensional shape space, and $U\sqrt{I}$. Markers: \texttt{(min)} = global minimum square antiprism, \texttt{(cube)} = regular cube, \texttt{($*$)} = formally certified totally asymmetric and chiral \texttt{P27} ($C_1$), \texttt{($\dagger$)} = formally certified strictly chiral \texttt{P35} ($C_2$), \texttt{(tet)} = nested regular tetrahedra.}
+\label{tab:atlas56}
+\begin{tabular}{@{}lcrcr@{\hspace{1.4em}}lcrcr@{}}
+\toprule
+ID & $G$ & $|O_3|/|SO_3|$ & $m$ & $U\sqrt{I}$ & ID & $G$ & $|O_3|/|SO_3|$ & $m$ & $U\sqrt{I}$ \\
+\midrule
+\texttt{P01} (min) & $D_{4d}$ & 16/8 & 0 & 55.65011787 & \texttt{P29} & $C_{3v}$ & 6/3 & 4 & 57.64083172 \\
+\texttt{P02} & $D_{2d}$ & 8/4 & 1 & 55.66746814 & \texttt{P30} & $C_s$ & 2/1 & 5 & 57.64100732 \\
+\texttt{P03} (cube) & $O_h$ & 48/24 & 2 & 55.83534085 & \texttt{P31} & $C_{6v}$ & 12/6 & 5 & 58.27909627 \\
+\texttt{P04} & $D_{2d}$ & 8/4 & 1 & 56.14349646 & \texttt{P32} & $C_{6v}$ & 12/6 & 4 & 58.33006180 \\
+\texttt{P05} & $C_s$ & 2/1 & 2 & 56.15165525 & \texttt{P33} & $D_{4h}$ & 16/8 & 4 & 58.43207555 \\
+\texttt{P06} & $C_{2v}$ & 4/2 & 3 & 56.15878991 & \texttt{P34} & $C_{2v}$ & 4/2 & 4 & 58.71665431 \\
+\texttt{P07} & $D_{6h}$ & 24/12 & 3 & 56.40673525 & \texttt{P35} ($\dagger$) & $C_2$ & 2/2 & 5 & 58.85522899 \\
+\texttt{P08} & $C_{5v}$ & 10/5 & 2 & 56.73130706 & \texttt{P36} & $C_s$ & 2/1 & 5 & 59.10164838 \\
+\texttt{P09} & $D_{5h}$ & 20/10 & 1 & 56.75773922 & \texttt{P37} & $C_s$ & 2/1 & 5 & 59.11190490 \\
+\texttt{P10} & $C_{2v}$ & 4/2 & 2 & 56.77043799 & \texttt{P38} & $C_s$ & 2/1 & 5 & 59.11563698 \\
+\texttt{P11} & $C_s$ & 2/1 & 2 & 56.77213991 & \texttt{P39} & $C_s$ & 2/1 & 6 & 59.12208124 \\
+\texttt{P12} & $C_s$ & 2/1 & 3 & 56.77230168 & \texttt{P40} & $C_{7v}$ & 14/7 & 6 & 59.15547554 \\
+\texttt{P13} & $C_{3v}$ & 6/3 & 4 & 56.77234701 & \texttt{P41} & $C_{2v}$ & 4/2 & 5 & 59.31616394 \\
+\texttt{P14} & $C_{3v}$ & 6/3 & 3 & 56.78474230 & \texttt{P42} & $C_s$ & 2/1 & 6 & 59.44541226 \\
+\texttt{P15} & $C_s$ & 2/1 & 3 & 56.79066032 & \texttt{P43} & $C_s$ & 2/1 & 6 & 59.50355789 \\
+\texttt{P16} & $C_{2v}$ & 4/2 & 3 & 56.79643458 & \texttt{P44} & $C_s$ & 2/1 & 6 & 60.16217477 \\
+\texttt{P17} & $C_{2v}$ & 4/2 & 4 & 56.83168581 & \texttt{P45} & $D_{3h}$ & 12/6 & 6 & 60.79727146 \\
+\texttt{P18} & $C_{2v}$ & 4/2 & 3 & 57.32124954 & \texttt{P46} & $C_s$ & 2/1 & 6 & 61.15593528 \\
+\texttt{P19} & $D_{3h}$ & 12/6 & 3 & 57.36039160 & \texttt{P47} & $C_s$ & 2/1 & 7 & 61.17399193 \\
+\texttt{P20} & $C_{2v}$ & 4/2 & 4 & 57.37062256 & \texttt{P48} & $C_s$ & 2/1 & 7 & 61.39490448 \\
+\texttt{P21} & $C_{2v}$ & 4/2 & 3 & 57.39677969 & \texttt{P49} & $C_{2v}$ & 4/2 & 6 & 62.54740830 \\
+\texttt{P22} & $C_s$ & 2/1 & 3 & 57.40744403 & \texttt{P50} & $D_{3h}$ & 12/6 & 6 & 62.60803111 \\
+\texttt{P23} & $C_{2v}$ & 4/2 & 4 & 57.40749993 & \texttt{P51} & $C_{2v}$ & 4/2 & 7 & 62.61396061 \\
+\texttt{P24} & $C_s$ & 2/1 & 4 & 57.41493165 & \texttt{P52} & $C_s$ & 2/1 & 7 & 63.17764230 \\
+\texttt{P25} & $C_{3v}$ & 6/3 & 5 & 57.41671980 & \texttt{P53} (tet) & $T_d$ & 24/12 & 8 & 63.38165516 \\
+\texttt{P26} & $C_s$ & 2/1 & 4 & 57.51558772 & \texttt{P54} & $C_s$ & 2/1 & 8 & 65.48860549 \\
+\texttt{P27} ($*$) & $C_1$ & 1/1 & 4 & 57.57302223 & \texttt{P55} & $C_{3v}$ & 6/3 & 9 & 65.49135494 \\
+\texttt{P28} & $C_s$ & 2/1 & 5 & 57.59220352 & \texttt{P56} & $C_{2v}$ & 4/2 & 8 & 68.61165074 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal Proof of Complete Asymmetry (\texttt{P27}) and Chirality (\texttt{P27}, \texttt{P35})}
+
+For any configuration $q \in (\R^3)^8$, define the body distance-sum invariant
+\[
+  \rho_i(q) = \sum_{j=0}^7 \|q_i - q_j\|^2 = 8\|q_i - \bar{q}\|^2 + \sum_{j=0}^7 \|q_j - \bar{q}\|^2, \qquad i \in \mathrm{Fin}\ 8.
+\]
+\begin{lemma}[\texttt{distSq\_perm\_forces\_scale\_one\_and\_rho8}]\label{lem:rho}
+Let $q \in (\R^3)^8$ satisfy $\sum_{i,j} \|q_i - q_j\|^2 > 0$. If $s > 0$ and $\sigma \in S_8$ satisfy $\|q_{\sigma(i)} - q_{\sigma(j)}\|^2 = s^2 \|q_i - q_j\|^2$ for all $i,j$, then $s = 1$, $\|q_{\sigma(i)} - q_{\sigma(j)}\|^2 = \|q_i - q_j\|^2$, and $\rho_{\sigma(i)}(q) = \rho_i(q)$ for every $i \in \mathrm{Fin}\ 8$.
+\end{lemma}
+
+This elementary invariant reduces both symmetry-group triviality and chirality to finite interval arithmetic on the certified box (and, by openness of strict inequality, throughout a neighborhood of equal masses in Theorem~\ref{thm:perturbation}):
+
+\begin{theorem}[Formal Asymmetry and Chirality of \texttt{P27}, \texttt{p27\_asymmetric\_and\_chiral}]\label{thm:p27}
+Let $q = \texttt{gauge17Pos}(u)$ be the certified polyhedron \texttt{P27}. On its certified box ($\delta = 10^{-6}$), all eight rational enclosures \texttt{rho8Ivl}$_i$ are pairwise strictly disjoint (verified by \texttt{p27\_rho\_disjoint}). Consequently:
+\begin{enumerate}
+  \item Every self-similarity $(s, R, t, \sigma)$ in $\R_{>0} \times \Orth(3) \times \R^3 \times S_8$ satisfies $s = 1$ and $\sigma = \mathrm{id}$ by Lemma~\ref{lem:rho}, whence $(R - I)(q_k - q_a) = 0$ on the certified nondegenerate tetrahedron $(a,b,c,d)$. By $3 \times 3$ Cramer's rule, $R = I$ and $t = 0$, proving $\texttt{IsAsymmetric8}(q)$.
+  \item Any direct similarity $(s, R, t, \sigma)$ with $R \in \SO(3)$ from $\mathrm{reflect}_3 \circ q$ to $q$ also forces $s = 1$ and $\sigma = \mathrm{id}$, giving the contradiction
+  \begin{align*}
+    \det(q_b - q_a, q_c - q_a, q_d - q_a)
+    &= s^3 (\det R)\bigl(-\det(q_b - q_a, q_c - q_a, q_d - q_a)\bigr) \\
+    &= -\det(q_b - q_a, q_c - q_a, q_d - q_a) \neq 0,
+  \end{align*}
+  proving $\texttt{IsChiral8}(q)$.
+\end{enumerate}
+\end{theorem}
+
+For \texttt{P35} ($C_2$), the eight normalized squared radii $\|q_i\|^2 / I$ split into four strictly separated pairs,
+\[
+  \{0.028017,\; 0.132553,\; 0.142014,\; 0.197416\},
+\]
+with minimum inter-pair gap $> 9.46 \times 10^{-3} \gg \delta = 10^{-6}$.
+
+\begin{theorem}[Formal $C_2$ Chirality of \texttt{P35}, \texttt{p35\_strictly\_chiral}]\label{thm:p35}
+Let $q = \texttt{gauge17Pos}(u)$ be the certified polyhedron \texttt{P35}, with orbit-pairing involution $\tau = [1,0,5,6,7,2,3,4]$ and orbit representatives $(0,2,3,4)$. On its certified box ($\delta = 10^{-6}$), \texttt{checkC2Chiral8} certifies via \texttt{decide +kernel} that:
+\begin{enumerate}
+  \item Any two bodies outside the same orbit pair have strictly disjoint \texttt{rho8Ivl} enclosures, forcing any self-isometry or mirror-isometry permutation $\sigma \in S_8$ to satisfy $\sigma(i) \in \{i, \tau(i)\}$ for all $i$. By injectivity, $\sigma$ is uniquely determined by $4$ swap bits ($2^4 = 16$ candidate bijections).
+  \item Every one of the $16$ candidate bijections $f$ either violates a pairwise squared-distance enclosure ($\texttt{distSqIvl}(i,j) \cap \texttt{distSqIvl}(f(i),f(j)) = \emptyset$) or preserves the strict sign of $\mathrm{tetDet}_6(q_a,q_b,q_c,q_d)$ (contradicting orientation reversal under $\mathrm{reflect}_3$).
+\end{enumerate}
+Therefore $\texttt{IsChiral8}(q)$ holds: \texttt{P35} is strictly chiral.
+\end{theorem}
+
+\section{The Exact Cube ($O_h$) vs.\ Square Antiprism ($D_{4d}$) Twist and Energy Theorem}
+
+Consider eight unit masses arranged as two parallel unit squares at $z = \pm h$ ($h > 0$) with relative twist angle $\theta \in [0, \pi/4]$. At $\theta = 0$ ($D_{4h}$ square prism), the radial-to-axial balance reduces to the one-variable equation
+\[
+  E_{\mathrm{prism}}(h) = \frac{1}{4} + \frac{1}{\sqrt{2}} - \frac{1}{4h^3} - 2(2 + 4h^2)^{-3/2} = 0.
+\]
+At $\theta = \pi/4$ ($D_{4d}$ square antiprism), the balance equation is
+\[
+  E_{\mathrm{anti}}(h) = \frac{1}{4} + \frac{1}{\sqrt{2}} - (2 + \sqrt{2})(2 - \sqrt{2} + 4h^2)^{-3/2} - (2 - \sqrt{2})(2 + \sqrt{2} + 4h^2)^{-3/2} = 0.
+\]
+Differentiating the cross-layer potential twice with respect to the twist angle $\theta$ at fixed $h$ gives exact closed-form expressions at $\theta = 0, h = 1/\sqrt{2}$ and at $\theta = \pi/4$:
+\begin{align*}
+  \left.\frac{\partial^2 U}{\partial\theta^2}\right|_{\mathrm{Cube}} &= 4\!\left(-2^{-3/2} + 6 \cdot 4^{-5/2} + 6^{-3/2}\right) \approx -0.3920480352, \\
+  \left.\frac{\partial^2 U}{\partial\theta^2}\right|_{\mathrm{Antiprism}}(h) &= 8\!\left(-\frac{r_1^{-3/2}}{\sqrt{2}} + \frac{3}{2} r_1^{-5/2} + \frac{r_2^{-3/2}}{\sqrt{2}} + \frac{3}{2} r_2^{-5/2}\right),
+\end{align*}
+where $r_{1,2} = 2 \mp \sqrt{2} + 4h^2$. All five parts of the following theorem are formally proved in \texttt{lean/Spatial8/CubeAntiprismTwist.lean}.
+
+\begin{theorem}[Exact Cube--Antiprism Twist and Energy Theorem]\label{thm:cubeanti}
+For the equal-mass spatial 8-body problem:
+\begin{enumerate}
+  \item \textup{(\texttt{regular\_cube\_is\_cc}, \texttt{regular\_cube\_unique\_d4h})} The regular cube ($h = 1/\sqrt{2}$, \texttt{P03}) satisfies all $24$ Cartesian Newtonian equations and is the \emph{unique} equal-mass square-prism ($D_{4h}$) central configuration across all $h > 0$.
+  \item \textup{(\texttt{square\_\allowbreak antiprism\_\allowbreak exists\_unique})} There exists a \emph{unique} equal-mass square-antiprism ($D_{4d}$, \texttt{P01}) height $h_{\mathrm{anti}}^* > 0$, satisfying
+  \[
+    \frac{676}{1000} < h_{\mathrm{anti}}^* < \frac{677}{1000} < \frac{1}{\sqrt{2}},
+  \]
+  so the equilibrium square antiprism is strictly flatter than the regular cube. (To $250$ digits, $h_{\mathrm{anti}}^* = 0.676694817399777497\dots$.)
+  \item \textup{(\texttt{cube\_twist\_unstable}, \texttt{antiprism\_twist\_stable})} The regular cube is strictly twist-unstable ($\partial^2 U/\partial\theta^2|_{\mathrm{Cube}} < 0$), whereas the square antiprism is strictly twist-stable ($\partial^2 U/\partial\theta^2|_{\mathrm{Antiprism}}(h_{\mathrm{anti}}^*) > 0$, $\approx +0.4768402863$).
+  \item \textup{(\texttt{antiprism\_energy\_lt\_cube})} The scale-invariant potential satisfies the strict energy ordering
+  \[
+    U\sqrt{I}(\mathrm{Antiprism}) < 55.72 < 55.83 < U\sqrt{I}(\mathrm{Cube}).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\section{Homotopy-Free Polynomial Certification Across Four 8-Body Subsystems}\label{sec:pandsysroots}
+
+To complement our Lean~4 proofs with global algebraic root certification on low-dimensional symmetric families, \texttt{src/main.rs} runs $12$ homotopy-free polynomial benchmarks via \texttt{pandsysroots v0.34.0} (simultaneous sweeps of the Pandrosion rectangle step and the law of residues without homotopy) across four spatial 8-body families (reference timings measured on an Apple~M5 10-core workstation with \texttt{rustc} \texttt{--release}; wall-clock durations depend on hardware, whereas complex root certification counts are deterministic):
+\begin{enumerate}
+  \item \textbf{Square Prism ($D_{4h}$) and Square Antiprism ($D_{4d}$):} Rationalizing $s_1 = r_1^{-1/2}, s_2 = r_2^{-1/2}$ produces $3$-variable algebraic systems of affine bound $12$; \texttt{pandsysroots} certifies \textbf{all $12/12$ complex roots} in $1$--$2\,\mathrm{ms}$, confirming global uniqueness of the regular cube \texttt{P03} ($h = 1/\sqrt{2}$) and square antiprism \texttt{P01} ($h = h_{\mathrm{anti}}^*$).
+  \item \textbf{Nested Regular Tetrahedra ($T_d$, dual and aligned):} For two concentric regular tetrahedra with mass ratio $m \in \{1, 0.2, 5\}$ and scale ratio $\rho$, rationalizing the inter-tetrahedron distances yields $3$-variable systems of bound $16$; \texttt{pandsysroots} certifies \textbf{all $16/16$ complex roots} on all $6$ instances in $1$--$4\,\mathrm{ms}$, recovering both the cube \texttt{P03} (dual, $\rho = 1$) and the aligned nested tetrahedra \texttt{P53} at $m = 1$ with $\rho^* = 0.44447864092266465\dots$ (verified to $250$ digits with residual $3.05 \times 10^{-261}$).
+  \item \textbf{Hexagon + 2 Poles ($C_{6v}$):} For a unit regular hexagon of unit masses plus two axial poles of masses $(m_1, m_2)$ at heights $(u, v)$, rationalizing $(1+u^2)^{-1/2}$ and $(1+v^2)^{-1/2}$ gives a $4$-variable system. At equal pole masses $m_1 = m_2 = m$, an exact saddle-node cliff occurs at
+  \[
+    m_{C_{6v}}^* = 1.152098062285408843\dots \quad (u^* = 1.2798850246\dots,\; v^* = 0.3740549350\dots),
+  \]
+  switching between $1$ real root ($D_{6h}$ hexagonal bipyramid) above $m_{C_{6v}}^*$ and $5$ real roots ($3$ similarity classes: $D_{6h}$ \texttt{P07} plus two asymmetric $C_{6v}$ configurations \texttt{P31}, \texttt{P32} at $m = 1$) below it.
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\caption{All $12$ homotopy-free \texttt{pandsysroots v0.34.0} benchmarks in \texttt{src/main.rs}. Eight of twelve benchmarks achieve $100\%$ complete complex root certification (\texttt{12/12} and \texttt{16/16}); every real root is independently verified against all $24$ Cartesian Newtonian equations. Reference wall-clock timings are measured on an Apple~M5 10-core CPU (\texttt{--release}); timings depend on hardware, while root certification counts are deterministic.}
+\label{tab:pandsysroots}
+\begin{tabular}{@{}llrrrcr@{}}
+\toprule
+Family & Parameters & Certified / Bound & Real & Shapes & Time (s) & Max 24-eq err \\
+\midrule
+$D_{4h}$ Square Prism & equal mass & \textbf{12 / 12 (complete)} & 1 & 1 (\texttt{P03}) & 0.002 & $2.22 \times 10^{-16}$ \\
+$D_{4d}$ Square Antiprism & equal mass & \textbf{12 / 12 (complete)} & 1 & 1 (\texttt{P01}) & 0.001 & $6.66 \times 10^{-16}$ \\
+$T_d$ Dual Nested Tet. & $m = 1.0$ & \textbf{16 / 16 (complete)} & 1 & 1 (\texttt{P03}) & 0.004 & $8.88 \times 10^{-16}$ \\
+$T_d$ Dual Nested Tet. & $m = 0.2$ & \textbf{16 / 16 (complete)} & 1 & 1 & 0.002 & $4.44 \times 10^{-16}$ \\
+$T_d$ Dual Nested Tet. & $m = 5.0$ & \textbf{16 / 16 (complete)} & 1 & 1 & 0.001 & $6.66 \times 10^{-16}$ \\
+$T_d$ Aligned Nested Tet. & $m = 1.0$ & \textbf{16 / 16 (complete)} & 2 & 1 (\texttt{P53}) & 0.004 & $6.22 \times 10^{-15}$ \\
+$T_d$ Aligned Nested Tet. & $m = 0.2$ & \textbf{16 / 16 (complete)} & 2 & 2 & 0.002 & $8.88 \times 10^{-16}$ \\
+$T_d$ Aligned Nested Tet. & $m = 5.0$ & \textbf{16 / 16 (complete)} & 2 & 2 & 0.002 & $1.11 \times 10^{-15}$ \\
+$C_{6v}$ Hexagon + 2 Poles & $m = (1.20, 1.20)$ & 102 / 120 & 1 & 1 & 0.35 & $5.55 \times 10^{-16}$ \\
+$C_{6v}$ Hexagon + 2 Poles & $m = (1.14, 1.14)$ & 102 / 120 & 5 & 3 & 0.41 & $2.00 \times 10^{-15}$ \\
+$C_{6v}$ Hexagon + 2 Poles & $m = (1.00, 1.00)$ & 102 / 120 & 5 & 3 (\texttt{P07,P31,P32}) & 0.37 & $1.22 \times 10^{-15}$ \\
+$C_{6v}$ Hexagon + 2 Poles & $m = (0.80, 0.30)$ & 102 / 120 & 5 & 5 & 0.38 & $6.66 \times 10^{-16}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Trust Boundary, Axiom Audit, and Reproducibility}
+
+Every formal theorem in the Lean~4 library \texttt{Spatial8} (\texttt{Newtonian\allowbreak Model8.lean}, \texttt{Banach\allowbreak Engine.lean}, \texttt{Cube\allowbreak Antiprism\allowbreak Twist.lean}, \texttt{Gauge17\allowbreak Cert.lean}, \texttt{Certs\allowbreak Batch1}--\texttt{Certs\allowbreak Batch8}, \texttt{FiftySix\allowbreak EqualMass\allowbreak Certified.lean}, and \texttt{Perturbation\allowbreak 693528.lean}) is verified by the Lean~4.36.0 kernel with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and zero custom axioms. Running \texttt{lake env lean Spatial8/Audit.lean} confirms that all $21$ exported theorems depend exclusively on Lean's three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+In addition, \texttt{verify\_250digits.py} independently refines all $56$ polyhedra to $250$-digit precision and verifies all $24$ Cartesian Newtonian equations directly (maximum residual $4.065 \times 10^{-260}$, minimum pairwise normalized $28$-distance spectrum gap $0.0135580759$ at \texttt{(P22, P23)}), together with the $250$-digit cube/antiprism twist values, nested-tetrahedra ratio $\rho^*$, and $C_{6v}$ saddle-node cliff $m_{C_{6v}}^*$. All four verification tiers (Lean~4 build + $21$-theorem axiom audit, Rust \texttt{pandsysroots} suite, Python $250$-digit check, and pure-ASCII Tectonic PDF compilation) are reproduced automatically in GitHub Actions CI.
+
+\begin{thebibliography}{12}
+
+\bibitem{Albouy1996}
+A.~Albouy,
+\emph{The symmetric central configurations of four equal masses},
+Contemp.\ Math.\ \textbf{198} (1996), 131--135.
+
+\bibitem{Besevic2026Spatial7}
+I.~Besevic,
+\emph{Towards Moczurad--Zgliczynski at $N = 7$: Twenty Machine-Certified Equal-Mass Spatial 7-Body Central Configurations, Formal Perturbation Lower Bounds, and the Exact Centered-Octahedron Pitchfork Curve},
+Zenodo (2026), doi:10.5281/zenodo.24626249; Hexagon \texttt{hexagon:2611.01279}; GitHub \texttt{ivan-fr/spatial7-equal-mass-central-configurations-v2}.
+
+\bibitem{CorberaDelgadoLlibre2009}
+M.~Corbera, J.~Delgado, and J.~Llibre,
+\emph{On the existence of central configurations of $p$ nested $n$-gons},
+Qual.\ Theory Dyn.\ Syst.\ \textbf{8} (2009), 255--265.
+
+\bibitem{Ferrario2002}
+D.~L.~Ferrario,
+\emph{Central configurations, symmetries and fixed points},
+arXiv:math/0204198 (2002).
+
+\bibitem{HamptonSantoprete2007}
+M.~Hampton and M.~Santoprete,
+\emph{Seven-body central configurations: a family of central configurations in the spatial seven-body problem},
+Celestial Mech.\ Dynam.\ Astronom.\ \textbf{99} (2007), no.~4, 293--305, arXiv:0909.4887.
+
+\bibitem{MelloFernandes2011}
+L.~F.~Mello and A.~C.~Fernandes,
+\emph{Co-circular and co-spherical kite central configurations},
+Qual.\ Theory Dyn.\ Syst.\ \textbf{10} (2011), 29--41.
+
+\bibitem{MoczuradZgliczynski2019}
+M.~Moczurad and P.~Zgliczynski,
+\emph{Central configurations in planar $n$-body problem with equal masses for $n = 5, 6, 7$},
+Celestial Mech.\ Dynam.\ Astronom.\ \textbf{131}:46 (2019), arXiv:1812.07279.
+
+\bibitem{MoczuradZgliczynski2020}
+M.~Moczurad and P.~Zgliczynski,
+\emph{Central configurations in spatial $n$-body problem for $n = 5, 6$ with equal masses},
+Celestial Mech.\ Dynam.\ Astronom.\ \textbf{132}:56 (2020), arXiv:2006.06768.
+
+\bibitem{Moeckel1990}
+R.~Moeckel,
+\emph{On central configurations},
+Math.\ Z.\ \textbf{205} (1990), 499--517.
+
+\bibitem{Moeckel2014}
+R.~Moeckel,
+\emph{Central configurations},
+Scholarpedia \textbf{9} (2014), no.~4, 10667.
+
+\bibitem{Saari2005}
+D.~G.~Saari,
+\emph{Collisions, Rings, and Other Newtonian $N$-Body Problems},
+CBMS Regional Conference Series in Mathematics \textbf{104}, AMS, Providence, RI (2005).
+
+\bibitem{ZhangZhou2001}
+S.~Zhang and Q.~Zhou,
+\emph{Double polygonal pyramid central configurations},
+Phys.\ Lett.\ A \textbf{281} (2001), 240--248.
+
+\end{thebibliography}
+
+\end{document}

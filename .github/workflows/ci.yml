@@ -1,0 +1,106 @@
+name: Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lean4-verification:
+    name: Lean 4.36.0 Formal Proofs & Axiom Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Fetch Mathlib precompiled cache & build Spatial8
+        working-directory: lean
+        run: |
+          lake exe cache get
+          lake build Spatial8.CertsBatch1 Spatial8.CertsBatch2
+          lake build Spatial8.CertsBatch3 Spatial8.CertsBatch4
+          lake build Spatial8.CertsBatch5 Spatial8.CertsBatch6
+          lake build Spatial8.CertsBatch7 Spatial8.CertsBatch8
+          lake build Spatial8
+      - name: Run axiom audit & forbidden-keyword check (comment-stripped)
+        working-directory: lean
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+          bad = []
+          for p in sorted(pathlib.Path(".").rglob("*.lean")):
+              if ".lake" in p.parts:
+                  continue
+              txt = p.read_text(encoding="utf-8")
+              txt = re.sub(r"/-.*?-/", "", txt, flags=re.S)
+              txt = re.sub(r"--[^\n]*", "", txt)
+              for kw in ("sorry", "admit", "native_decide", "axiom"):
+                  if re.search(rf"\b{kw}\b", txt):
+                      bad.append((str(p), kw))
+          if bad:
+              print("FORBIDDEN KEYWORD(S) FOUND:", bad)
+              sys.exit(1)
+          print("Comment-stripped keyword check PASSED (0 sorry/admit/native_decide/axiom).")
+          PY
+          lake env lean Spatial8/Audit.lean > audit_out.txt
+          cat audit_out.txt
+          python3 - <<'PY'
+          import pathlib, re, sys
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          txt = pathlib.Path("audit_out.txt").read_text(encoding="utf-8")
+          matches = re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]+)\]", txt, flags=re.S)
+          assert len(matches) == 21, f"Expected 21 axiom blocks, got {len(matches)}"
+          for name, body in matches:
+              axs = {a.strip() for a in body.split(",") if a.strip()}
+              extra = axs - allowed
+              assert not extra, f"Unexpected axioms {extra} in {name}"
+          print(f"Axiom audit PASSED ({len(matches)}/21 theorems strictly within {sorted(allowed)}).")
+          PY
+
+  rust-pandsysroots:
+    name: Rust pandsysroots v0.34.0 Certification (12 Benchmarks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build and run pandsysroots certification
+        run: cargo run --release
+
+  python-250digits:
+    name: Python 250-Digit Cartesian & Chirality Verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install mpmath
+        run: pip install mpmath
+      - name: Run 250-digit verification
+        run: python3 verify_250digits.py
+
+  latex-preprint:
+    name: Pure-ASCII Check & Tectonic PDF Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify pure 7-bit ASCII LaTeX source
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          raw = pathlib.Path("paper/Spatial8_Chiral_Central_Configurations.tex").read_bytes()
+          bad = [(i, b) for i, b in enumerate(raw) if b > 127]
+          if bad:
+              print(f"Non-ASCII bytes found: {len(bad)}, first: {bad[:5]}")
+              sys.exit(1)
+          print(f"Pure 7-bit ASCII verified ({len(raw)} bytes).")
+          PY
+      - name: Install Tectonic & compile preprint PDF
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://drop-sh.fullyjustified.net | sh
+          ./tectonic -X compile paper/Spatial8_Chiral_Central_Configurations.tex
+          ls -lh paper/Spatial8_Chiral_Central_Configurations.pdf
